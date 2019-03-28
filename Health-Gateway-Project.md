@@ -1,1 +1,1 @@
-Welcome to the health-gateway wiki!
+Welcome to the Health Gateway wiki
