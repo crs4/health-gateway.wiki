@@ -7,3 +7,4 @@ This Project is a pilot, focused on exploring security aspects and legal implica
 
 ### [Architecture General Overview](https://github.com/crs4/health-gateway/wiki/Architecture-General-Overview)
 ### [Pilot Implementation Details](https://github.com/crs4/health-gateway/wiki/Pilot-Implementation-Details)
+### [Modules](https://github.com/crs4/health-gateway/wiki/Modules)
