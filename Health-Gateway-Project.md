@@ -33,4 +33,14 @@ The main concepts are:
   * A Destination only knows the Channel ID
 * **Flow Request**: it is a request from a Destination to the Health Gateway to start the process of opening one or more Channels for a person
 * **Consent**: authorization related to a Channel and given by a person, to transfer her/his data, as selected by the channel Profile, from a Source to a Destination. 
-* **Connector**: A Connector is an object, associated to a Channel, created through a request sent by the Health Gateway Backend to the Source Endpoint. A Connector enables the delivering of a person’s data, according to the Profile and Destination of the associated Channel. Its life-cycle corresponds to the one of the Channel associated: when it expires the Source Endpoint stops sending the related data.  
+* **Connector**: A Connector is an object, associated to a Channel, created through a request sent by the Health Gateway Backend to the Source Endpoint. A Connector enables the delivering of a person’s data, according to the Profile and Destination of the associated Channel. Its life-cycle corresponds to the one of the Channel associated: when it expires the Source Endpoint stops sending the related data.
+
+### High-level Process for a Data Flow Opening
+#### Preconditions
+* The Destinations are registered as possible data targets in the Consent Manager
+* The Sources are registered as possible data origin in the Consent Manager
+* The Health Gateway and the Consent Manger are connected to the same Identity Provider which is recognized by the Sources as a trusted person demographics owner
+* The Destinations, the Sources and the Consent Manager share a set of valid Profiles among which the person can choose to decide which data she/he wants to share
+
+#### Description
+A person who wants to allow a data flow to a Destination enters in the Destination user-interface, selects the data Profiles and starts the process to authorize the Destination to receive her/his clinical data. The Destination inserts a Flow Request (about the Profile requested) in the Health Gateway Frontend, which redirects the user to the Identity Provider, to perform the authentication, and then to the Consent Manager. The Consent Manager shows the Consents corresponding to the Profile initially chosen and the user selects the set of authorizations she/he wants to confirm and the list of data Sources. The Consent Manager activates the Channels and redirects the person’s User Agent to the Destination via Health Gateway Frontend. Asynchronously, the Health Gateway Frontend sends a request to the Health Gateway Backend to open Connectors in the Source Endpoints. Before opening a Connector, the Source Endpoint must query the Consent Manager in order to ensure that there is an active consent for the Connector’s associated Channel. If the Consent Manager confirms there is an active Consent associated to the Channel, the data flow can begin, according to the Consent parameters (data profile, duration, ...).
