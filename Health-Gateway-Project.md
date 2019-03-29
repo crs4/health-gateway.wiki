@@ -44,3 +44,54 @@ The main concepts are:
 
 #### Description
 A person who wants to allow a data flow to a Destination enters in the Destination user-interface, selects the data Profiles and starts the process to authorize the Destination to receive her/his clinical data. The Destination inserts a Flow Request (about the Profile requested) in the Health Gateway Frontend, which redirects the user to the Identity Provider, to perform the authentication, and then to the Consent Manager. The Consent Manager shows the Consents corresponding to the Profile initially chosen and the user selects the set of authorizations she/he wants to confirm and the list of data Sources. The Consent Manager activates the Channels and redirects the person’s User Agent to the Destination via Health Gateway Frontend. Asynchronously, the Health Gateway Frontend sends a request to the Health Gateway Backend to open Connectors in the Source Endpoints. Before opening a Connector, the Source Endpoint must query the Consent Manager in order to ensure that there is an active consent for the Connector’s associated Channel. If the Consent Manager confirms there is an active Consent associated to the Channel, the data flow can begin, according to the Consent parameters (data profile, duration, ...).
+
+### Architecture
+Figure 1 shows the overall architecture of the system. The HGW module is connected to all available Sources, on one side, and to the available Destinations, on the other side. Every endpoint is part of the correspondent Source and it acts as a black-box between the backend of the HGW and the Source itself.
+
+**NB: insert here the image**
+
+As shown in the detailed architecture diagram, there are two different layers of information, and consequently two different sublayers of architecture we can identify: 
+* Control Layer: it concerns all the operations to fulfill to create and activate the Channels between a Destination and one or more available Sources for a person.
+* Data Flows Layer: it is related to the exchange of clinical data between the Sources and the HGW and the HGW and the Destinations.
+
+The image below (Figure 2) depicts a schema of all the main components (including both Sources and Destinations sides) and all the involved flows for the control layer (in red) and the data layer (in blue). All main steps for both flows are enumerated, and the legend describes the performed operations. Notice that before data are sent from the dispatcher to the destination endpoint, a control step (C) is required, in order to ensure that the channel related to the current message flow still has a valid consent.
+
+**NB: insert here the image**
+
+## Pilot Implementation Details
+### Control Layer
+The Control Layer concerns all the operations to fulfill to create and activate the Channels between a Destination and one or more available Sources for a person. It is based on REST communications between the components of the system.
+
+#### Destination and Source enrollment
+The Health Gateway can interact only with known Destinations and Sources. This means that they all have to be registered in the Health Gateway. In order to be enrolled, a Destination must be granted and validated by an Authority, which the Health Gateway trusts. This Authority releases a pair of key/certificate to the Destination.
+As a result of the enrollment process, Destinations and Sources obtain different kind of data.
+Destinations will have:
+* **OAuth2 credentials**: a client_id and a client_secret, that must be kept secret, needed to obtain OAuth2 tokens to interact with the HGW Frontend REST API;
+* **destination_id**: it is an ID that identifies the destination in the Health Gateway. It is also the Kafka topic name assigned to the destination;
+* **RSA private and public key pair**: these are needed for the data payload encryption. The private key must be kept secret by the Destination, while the public key is sent to the Sources to encrypt the messages payload
+* **Kafka client certs**: key/certs to use to connect to Kafka. Kafka is indeed configured using HTTPS and to accept connections only by known clients.
+
+Sources will have:
+* **source_id**: it is an ID that identifies the Source in the Health Gateway. It is also the Kafka topic assigned to the Source where it sends the data
+* **Kafka client certs**: key/certs to use to connect to Kafka. As for the Destinations also the Sources needs them to connect to Kafka
+
+#### Channels Creation
+The diagram in Figure 3 describes the operation to create Channels for a Destination for a person (i.e. it describes the Control Layer)
+
+**NB** Add the figure here
+
+The operations are the following:
+
+1. The person enters the Destination web page with a User Agent and starts the process to authorize the Destination to get her/his clinical data
+2. The Destination inserts a Flow Request in the HGW Frontend. It contains the Profile, the callback url and the flow_id which is an identifier of the Flow Request created by the Destination. 
+3. The HGW creates the Flow Request which stays in PENDING status until the user authorizes it. It returns to the Destination a process_id and a confirmation_id: the process_id is the identifier of the Flow Request in the HGW and it will be used as the identifier of the messages sent to the Destination belonging to the Channels created. The confirmation_id is a temporary ID that the Destination needs to include as parameter to the HGW Frontend confirmation URL to confirm the request.
+4. The Destination redirects the User Agent to the HGW Frontend confirmation url specifying the confirmation ID.
+5. The HGW Frontend redirects the User Agent to the Identity Provider service to perform the authentication
+6. The Identity Provider authenticates the person and sends to the HGW her/his demographics.
+7. The HGW Frontend gets the list of Sources for the Profile from the Health Gateway Backend.
+8. The HGW Frontend creates a Channel per Source in the Consent Manager. The Channels are in PENDING status. 
+9. The Consent Manager returns a temporary confirmation_id to be sent to its confirmation url, in a similar way as done for the Flow Request confirmation.
+10. The Health Gateway Frontend redirects the User Agent to the Consent Manager confirmation url.
+11. The Consent Manager redirects the User Agent again to the Identity Provider to identify the person. This time the person doesn’t need to perform the login since she/he is already logged in.
+12. The Consent Manager shows the Consents that the user has to confirm and the user selects the set of authorizations she/he wants to confirm and the list of Sources to authorize.
+13. The Consent Manager sets the Channel to ACTIVE state and redirects the User Agent to the HGW Frontend which redirects again to the Destination callback page
