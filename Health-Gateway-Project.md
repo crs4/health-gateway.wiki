@@ -23,3 +23,14 @@ The platform main components are:
   * **Health Gateway Dispatcher**: it handles data dispatching from Sources to Destinations
 * **Consent Manager**: the Consent Manager is the system that handles the authorization process. It informs the person about the data that will be exchanged between a Destination and the Sources and allows her/him to accept or not the data transfer. It also handles authorization for modification or revocation.
 * **Identity Provider**: the Identity Provider identifies the person and provides her/his data to permit the Source to match its patients data to the person the data flow is related to.
+
+### Main Concepts
+The main concepts are:
+* **Profile**: it is a tree data structure (as, for example, an openEHR archetype) defining what data the person authorizes to be sent to a Destination.
+* **Channel**: a Channel object, identified by a unique Channel ID, is defined by the quadruple: (Source Endpoint, Destination Endpoint, Profile, Person ID). When a Channel is active the person’s data specified by the Profile are sent from the Source Endpoint to the Destination Endpoint. All channels have a validity time duration range associated to them. It has to be noticed that only the Consent Manager has the full control and knowledge of all Channel objects metadata. The other involved actors only know a subset of them: 
+  * A Source Endpoint only knows Profile, Person ID and Channel ID
+  * The Dispatcher only knows Channel ID and Destination ID
+  * A Destination only knows the Channel ID
+* **Flow Request**: it is a request from a Destination to the Health Gateway to start the process of opening one or more Channels for a person
+* **Consent**: authorization related to a Channel and given by a person, to transfer her/his data, as selected by the channel Profile, from a Source to a Destination. 
+* **Connector**: A Connector is an object, associated to a Channel, created through a request sent by the Health Gateway Backend to the Source Endpoint. A Connector enables the delivering of a person’s data, according to the Profile and Destination of the associated Channel. Its life-cycle corresponds to the one of the Channel associated: when it expires the Source Endpoint stops sending the related data.  
